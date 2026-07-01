@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carga de respuestas — Encuesta diagnóstica ISLI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --azul:#1a3a5c;--azul-l:#2a5a8c;--azul-pale:#e8f0f8;
+  --dorado:#9a7b3a;--dorado-l:#c4a45a;
+  --papel:#f7f4ef;--papel-d:#ede9e0;
+  --texto:#1c1c1c;--suave:#4a4a4a;--borde:#d4cfc4;--foco:#2a5a8c;
+  --error:#c0392b;--r:6px;
+  --serif:'EB Garamond',Georgia,serif;
+  --sans:'Inter',system-ui,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--papel);color:var(--texto);font-size:15px;line-height:1.6;min-height:100vh}
+
+.site-header{background:var(--azul);color:#fff;padding:20px 24px;border-bottom:3px solid var(--dorado)}
+.header-inner{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:16px}
+.header-logo{width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))}
+.header-text .eyebrow{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dorado-l);margin-bottom:3px}
+.header-text h1{font-family:var(--serif);font-size:clamp(16px,3vw,22px);font-weight:500;line-height:1.2}
+.header-text .sub{font-size:12px;color:rgba(255,255,255,.65);margin-top:2px}
+
+.progress-wrap{max-width:640px;margin:20px auto 0;padding:0 16px}
+.progress-top{display:flex;justify-content:space-between;margin-bottom:6px}
+.progress-label,.progress-counter{font-size:12px;color:var(--suave)}
+.progress-bar{height:5px;background:var(--borde);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:var(--dorado);border-radius:3px;transition:width .35s ease}
+
+.card-wrap{max-width:640px;margin:20px auto 60px;padding:0 16px}
+.card{background:#fff;border:1px solid var(--borde);border-radius:var(--r);padding:28px 28px 24px;display:none;animation:fadeIn .2s ease}
+.card.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card-tag{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dorado);margin-bottom:6px}
+.card-q{font-family:var(--serif);font-size:clamp(17px,3vw,21px);font-weight:500;color:var(--azul);line-height:1.35;margin-bottom:6px}
+.card-hint{font-size:13px;color:var(--suave);font-style:italic;margin-bottom:16px}
+
+.opts{list-style:none;display:flex;flex-direction:column;gap:7px;margin-top:4px}
+.opt label{display:flex;align-items:center;gap:11px;cursor:pointer;padding:11px 14px;border-radius:var(--r);border:1.5px solid var(--borde);background:var(--papel);transition:all .15s;font-size:14px;line-height:1.4}
+.opt label:hover{background:var(--azul-pale);border-color:var(--foco)}
+.opt input[type=radio],.opt input[type=checkbox]{accent-color:var(--azul);width:16px;height:16px;flex-shrink:0;cursor:pointer}
+.opt:has(input:checked) label{background:var(--azul-pale);border-color:var(--azul)}
+.opt:has(input:checked) label span{color:var(--azul);font-weight:500}
+
+.q-text{width:100%;border:1.5px solid var(--borde);border-radius:var(--r);padding:11px 14px;font-family:var(--sans);font-size:14px;background:var(--papel);resize:vertical}
+.q-text:focus{outline:none;border-color:var(--foco);background:#fff}
+
+.nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:22px;gap:10px}
+.btn{font-family:var(--sans);font-size:14px;font-weight:500;padding:11px 24px;border-radius:var(--r);border:none;cursor:pointer;transition:all .15s}
+.btn-prev{background:transparent;color:var(--suave);border:1.5px solid var(--borde)}
+.btn-prev:hover{background:var(--papel-d)}
+.btn-next{background:var(--azul);color:#fff;margin-left:auto}
+.btn-next:hover{background:var(--azul-l)}
+.btn-submit{background:var(--dorado);color:#fff;margin-left:auto}
+.btn-submit:hover{background:var(--dorado-l)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+.warn{display:none;color:var(--error);font-size:12px;margin-top:7px}
+
+#submit-state{display:none;text-align:center;padding:48px 20px;max-width:640px;margin:0 auto}
+#submit-state.show{display:block}
+.s-icon{font-size:52px;margin-bottom:14px}
+.s-title{font-family:var(--serif);font-size:26px;color:var(--azul);margin-bottom:10px}
+.s-msg{font-size:14px;color:var(--suave);max-width:420px;margin:0 auto 24px;line-height:1.7}
+.btn-nueva{display:none;background:var(--azul);color:#fff;font-family:var(--sans);font-size:14px;font-weight:500;padding:11px 28px;border-radius:var(--r);border:none;cursor:pointer}
+.btn-nueva:hover{background:var(--azul-l)}
+
+.likert-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--papel-d);gap:8px}
+.likert-label{font-size:13px;flex:1;color:var(--texto)}
+.likert-pills{display:flex;gap:8px;flex-shrink:0}
+.likert-pills label{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+.likert-pills label span{font-size:11px;color:var(--suave)}
+.likert-pills input{accent-color:var(--azul);width:17px;height:17px}
+.likert-leg{display:flex;justify-content:space-between;font-size:11px;color:var(--suave);margin-top:8px;font-style:italic}
+
+.rank-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--papel-d);gap:8px}
+.rank-label{font-size:13px;flex:1;color:var(--texto)}
+.rank-pills{display:flex;gap:6px;flex-shrink:0}
+.rank-pills label{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+.rank-pills label span{font-size:10px;color:var(--suave);font-weight:600}
+.rank-pills input{accent-color:var(--azul);width:17px;height:17px}
+
+.actitud-carrera{padding:10px 0;border-bottom:1px solid var(--papel-d)}
+.actitud-carrera-name{font-size:13px;font-weight:600;color:var(--azul);margin-bottom:8px}
+.actitud-opts{display:flex;flex-wrap:wrap;gap:6px}
+.actitud-opts label{display:flex;align-items:center;gap:6px;padding:7px 11px;border:1.5px solid var(--borde);border-radius:5px;cursor:pointer;font-size:12px;background:var(--papel);transition:all .15s}
+.actitud-opts label:hover{background:var(--azul-pale);border-color:var(--foco)}
+.actitud-opts:has(input:checked) label{}
+.actitud-opts label:has(input:checked){background:var(--azul-pale);border-color:var(--azul);font-weight:500;color:var(--azul)}
+.actitud-opts input{accent-color:var(--azul);width:14px;height:14px}
+
+.resumen-row{display:flex;gap:8px;padding:4px 0;font-size:13px;border-bottom:1px solid var(--papel-d)}
+.resumen-key{min-width:190px;color:var(--azul);font-weight:500;flex-shrink:0}
+.resumen-val{color:var(--suave)}
+
+.site-footer{text-align:center;padding:16px;font-size:11px;color:var(--suave);border-top:1px solid var(--borde);margin-top:20px}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <img src="data:image/png;base64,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" alt="ISLI" class="header-logo">
+    <div class="header-text">
+      <div class="eyebrow">Carga interna · Uso del equipo ISLI</div>
+      <h1>Encuesta diagnóstica — 4.º y 5.º año</h1>
+      <div class="sub">Instituto Superior La Inmaculada</div>
+    </div>
+  </div>
+</header>
+
+<div class="progress-wrap" id="progress-wrap">
+  <div class="progress-top">
+    <span class="progress-label" id="prog-label">Pregunta 1 de 23</span>
+    <span class="progress-counter" id="prog-pct">0%</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
+</div>
+
+<div class="card-wrap" id="card-wrap">
+
+<!-- ─── C0 · AÑO ─── -->
+<div class="card active" id="c0">
+  <div class="card-tag">Bloque 1 · Perfil</div>
+  <div class="card-q">1. ¿En qué año de la secundaria está cursando actualmente?</div>
+  <ul class="opts">
+    <li class="opt"><label><input type="radio" name="p1" value="4.º año"><span>4.º año</span></label></li>
+    <li class="opt"><label><input type="radio" name="p1" value="5.º año"><span>5.º año</span></label></li>
+  </ul>
+  <div class="nav-row"><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C1 · EDAD ─── -->
+<div class="card" id="c1">
+  <div class="card-tag">Bloque 1 · Perfil</div>
+  <div class="card-q">2. ¿Cuántos años tiene?</div>
+  <ul class="opts">
+    <li class="opt"><label><input type="radio" name="p2" value="16 años"><span>16 años</span></label></li>
+    <li class="opt"><label><input type="radio" name="p2" value="17 años"><span>17 años</span></label></li>
+    <li class="opt"><label><input type="radio" name="p2" value="18 años o más"><span>18 años o más</span></label></li>
+  </ul>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C2 · PROYECCIÓN ─── -->
+<div class="card" id="c2">
+  <div class="card-tag">Bloque 1 · Perfil</div>
+  <div class="card-q">3. Al terminar la secundaria, ¿qué se imagina haciendo?</div>
+  <ul class="opts">
+    <li class="opt"><label><input type="radio" name="p3" value="Solo estudiar"><span>Solo estudiar (carrera universitaria o de nivel superior)</span></label></li>
+    <li class="opt"><label><input type="radio" name="p3" value="Solo trabajar"><span>Solo trabajar</span></label></li>
+    <li class="opt"><label><input type="radio" name="p3" value="Estudiar y trabajar"><span>Estudiar y trabajar al mismo tiempo</span></label></li>
+    <li class="opt"><label><input type="radio" name="p3" value="Tomarme un tiempo"><span>Tomarme un tiempo antes de decidir</span></label></li>
+    <li class="opt"><label><input type="radio" name="p3" value="Todavía no lo sé"><span>Todavía no lo sé</span></label></li>
+  </ul>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C3 · CLARIDAD CARRERA ─── -->
+<div class="card" id="c3">
+  <div class="card-tag">Bloque 1 · Perfil</div>
+  <div class="card-q">4. ¿Ya tiene claro qué carrera o profesión le gustaría seguir?</div>
+  <ul class="opts">
+    <li class="opt"><label><input type="radio" name="p4" value="Sí, idea clara"><span>Sí, tengo una idea bastante clara</span></label></li>
+    <li class="opt"><label><input type="radio" name="p4" value="Algunas opciones"><span>Tengo algunas opciones pero no me decidí</span></label></li>
+    <li class="opt"><label><input type="radio" name="p4" value="No tengo idea"><span>No tengo idea todavía</span></label></li>
+  </ul>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C4 · ÁREAS ─── -->
+<div class="card" id="c4">
+  <div class="card-tag">Bloque 2 · Intereses</div>
+  <div class="card-q">5. ¿Qué áreas de conocimiento le generan más interés?</div>
+  <div class="card-hint">Hasta 3 opciones.</div>
+  <ul class="opts" id="opts-p5">
+    <li class="opt"><label><input type="checkbox" name="p5" value="Tecnología e Informática"><span>Tecnología e Informática</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p5" value="Negocios, Administración y Economía"><span>Negocios, Administración y Economía</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p5" value="Ingeniería y Construcción"><span>Ingeniería y Construcción</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p5" value="Salud y Ciencias Médicas"><span>Salud y Ciencias Médicas</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p5" value="Psicología, Psicopedagogía y Salud Mental"><span>Psicología, Psicopedagogía y Salud Mental</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p5" value="Nutrición y Alimentación Saludable"><span>Nutrición y Alimentación Saludable</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p5" value="Educación, Docencia e Inclusión Educativa"><span>Educación, Docencia e Inclusión Educativa</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p5" value="Discapacidad, Rehabilitación y Terapia Ocupacional"><span>Discapacidad, Rehabilitación y Terapia Ocupacional</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p5" value="Desarrollo Infantil y Problemas del Aprendizaje"><span>Desarrollo Infantil y Problemas del Aprendizaje</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p5" value="Atención y Cuidado de Personas Mayores"><span>Atención y Cuidado de Personas Mayores</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p5" value="Derecho y Ciencias Sociales"><span>Derecho y Ciencias Sociales</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p5" value="Arte, Diseño y Comunicación"><span>Arte, Diseño y Comunicación</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p5" value="Gastronomía, Turismo y Hotelería"><span>Gastronomía, Turismo y Hotelería</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p5" value="Aún no lo sé"><span>Aún no lo sé</span></label></li>
+  </ul>
+  <div class="warn" id="w-p5">Máximo 3 opciones.</div>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C5 · MODALIDAD ─── -->
+<div class="card" id="c5">
+  <div class="card-tag">Bloque 2 · Intereses</div>
+  <div class="card-q">6. ¿Qué modalidad de estudio preferiría para su carrera?</div>
+  <ul class="opts">
+    <li class="opt"><label><input type="radio" name="p6" value="Presencial"><span>Presencial (clases en el aula)</span></label></li>
+    <li class="opt"><label><input type="radio" name="p6" value="100% Virtual"><span>100% Virtual / Online</span></label></li>
+    <li class="opt"><label><input type="radio" name="p6" value="Híbrida"><span>Híbrida (mezcla de presencial y virtual)</span></label></li>
+    <li class="opt"><label><input type="radio" name="p6" value="Sin preferencia"><span>No tengo preferencia / me da igual</span></label></li>
+  </ul>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C6 · LIKERT FACTORES ─── -->
+<div class="card" id="c6">
+  <div class="card-tag">Bloque 3 · Factores de elección</div>
+  <div class="card-q">8. ¿Cuánta importancia le da a cada factor al elegir una carrera?</div>
+  <div class="card-hint">1 = No importa nada · 5 = Muy importante</div>
+  <div id="likert-p8"></div>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C7 · INCERTIDUMBRE ─── -->
+<div class="card" id="c7">
+  <div class="card-tag">Bloque 3 · Incertidumbre</div>
+  <div class="card-q">9. ¿Qué es lo que más le genera incertidumbre al pensar en su futuro académico o laboral?</div>
+  <ul class="opts">
+    <li class="opt"><label><input type="radio" name="p9" value="No saber qué carrera elegir"><span>No saber qué carrera elegir</span></label></li>
+    <li class="opt"><label><input type="radio" name="p9" value="No saber si puede pagar los estudios"><span>No saber si puede pagar los estudios</span></label></li>
+    <li class="opt"><label><input type="radio" name="p9" value="No encontrar trabajo"><span>No encontrar trabajo después de recibirme</span></label></li>
+    <li class="opt"><label><input type="radio" name="p9" value="Presión familiar o social"><span>Presión familiar o social por las expectativas</span></label></li>
+    <li class="opt"><label><input type="radio" name="p9" value="No saber si voy a rendir"><span>No saber si voy a rendir académicamente</span></label></li>
+    <li class="opt"><label><input type="radio" name="p9" value="Todas las anteriores"><span>Todas las anteriores me generan algo de incertidumbre</span></label></li>
+    <li class="opt"><label><input type="radio" name="p9" value="No siento incertidumbre"><span>No siento incertidumbre, tengo bastante claro mi camino</span></label></li>
+  </ul>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C8 · FUENTES INFO ─── -->
+<div class="card" id="c8">
+  <div class="card-tag">Bloque 4 · Información</div>
+  <div class="card-q">10. ¿Adónde recurre principalmente cuando busca información sobre carreras?</div>
+  <div class="card-hint">Puede marcar más de una.</div>
+  <ul class="opts">
+    <li class="opt"><label><input type="checkbox" name="p10" value="Buscadores (Google)"><span>Buscadores (Google)</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p10" value="Páginas web de universidades/institutos"><span>Páginas web de universidades/institutos</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p10" value="Redes sociales"><span>Redes sociales (Instagram, TikTok, YouTube)</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p10" value="Recomendaciones de familia, amigos o profesores"><span>Recomendaciones de familia, amigos o profesores</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p10" value="Expo universitaria o visitas presenciales"><span>Expo universitaria o visitas presenciales a instituciones</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p10" value="Folletos y materiales impresos"><span>Folletos y materiales impresos</span></label></li>
+  </ul>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C9 · RANKING INFLUENCIA ─── -->
+<div class="card" id="c9">
+  <div class="card-tag">Bloque 4 · Influencia</div>
+  <div class="card-q">11. ¿Cuáles serán los 3 factores que más influyan en su decisión?</div>
+  <div class="card-hint">Marcá 1°, 2° y 3° en orden de importancia.</div>
+  <div id="ranking-p11"></div>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C10 · OV COLEGIO ─── -->
+<div class="card" id="c10">
+  <div class="card-tag">Bloque 4 · Orientación vocacional</div>
+  <div class="card-q">12a. ¿Recibió orientación vocacional en el colegio?</div>
+  <ul class="opts">
+    <li class="opt"><label><input type="radio" name="p12a" value="Sí, y me fue útil"><span>Sí, y me fue útil</span></label></li>
+    <li class="opt"><label><input type="radio" name="p12a" value="Sí, pero no me ayudó demasiado"><span>Sí, pero no me ayudó demasiado</span></label></li>
+    <li class="opt"><label><input type="radio" name="p12a" value="No, pero me gustaría"><span>No, pero me gustaría tenerla</span></label></li>
+    <li class="opt"><label><input type="radio" name="p12a" value="No, y tampoco la necesito"><span>No, y tampoco la necesito</span></label></li>
+  </ul>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C11 · OV PROFESIONAL ─── -->
+<div class="card" id="c11">
+  <div class="card-tag">Bloque 4 · Orientación vocacional</div>
+  <div class="card-q">12b. ¿Recibió orientación vocacional con un profesional de forma particular?</div>
+  <ul class="opts">
+    <li class="opt"><label><input type="radio" name="p12b" value="Sí, y me fue útil"><span>Sí, y me fue útil</span></label></li>
+    <li class="opt"><label><input type="radio" name="p12b" value="Sí, pero no me ayudó demasiado"><span>Sí, pero no me ayudó demasiado</span></label></li>
+    <li class="opt"><label><input type="radio" name="p12b" value="No, pero me gustaría"><span>No, pero me gustaría tenerla</span></label></li>
+    <li class="opt"><label><input type="radio" name="p12b" value="No, y tampoco la necesito"><span>No, y tampoco la necesito</span></label></li>
+  </ul>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C12 · OV TEST ONLINE ─── -->
+<div class="card" id="c12">
+  <div class="card-tag">Bloque 4 · Orientación vocacional</div>
+  <div class="card-q">12c. ¿Realizó algún test de orientación vocacional online?</div>
+  <ul class="opts">
+    <li class="opt"><label><input type="radio" name="p12c" value="Sí, y me fue útil"><span>Sí, y me fue útil</span></label></li>
+    <li class="opt"><label><input type="radio" name="p12c" value="Sí, pero no me ayudó demasiado"><span>Sí, pero no me ayudó demasiado</span></label></li>
+    <li class="opt"><label><input type="radio" name="p12c" value="No, pero me gustaría"><span>No, pero me gustaría tenerla</span></label></li>
+    <li class="opt"><label><input type="radio" name="p12c" value="No, y tampoco la necesito"><span>No, y tampoco la necesito</span></label></li>
+  </ul>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C13 · CONSIDERA INSTITUTO ─── -->
+<div class="card" id="c13">
+  <div class="card-tag">Bloque 5 · Instituto del colegio</div>
+  <div class="card-q">14. ¿Consideraría al Instituto del colegio como opción válida para continuar sus estudios de nivel superior?</div>
+  <ul class="opts">
+    <li class="opt"><label><input type="radio" name="p14" value="Sí, definitivamente"><span>Sí, definitivamente lo tendría en cuenta</span></label></li>
+    <li class="opt"><label><input type="radio" name="p14" value="Sí, pero no tienen la carrera"><span>Sí, pero no tienen la carrera que me interesa</span></label></li>
+    <li class="opt"><label><input type="radio" name="p14" value="Probablemente no"><span>Probablemente no, preferiría otra institución</span></label></li>
+    <li class="opt"><label><input type="radio" name="p14" value="No lo consideraría"><span>No lo consideraría</span></label></li>
+    <li class="opt"><label><input type="radio" name="p14" value="No conozco suficiente el Nivel Superior"><span>No conozco lo suficiente del Nivel Superior como para responder</span></label></li>
+  </ul>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C14 · CONOCÍA CARRERAS ─── -->
+<div class="card" id="c14">
+  <div class="card-tag">Bloque 5 · Instituto del colegio</div>
+  <div class="card-q">15. ¿Conocía cuáles son las carreras que ofrece el Instituto de su colegio?</div>
+  <ul class="opts">
+    <li class="opt"><label><input type="radio" name="p15" value="Sí, todas"><span>Sí, las conocía todas</span></label></li>
+    <li class="opt"><label><input type="radio" name="p15" value="Alguna, no todas"><span>Conocía alguna, pero no todas</span></label></li>
+    <li class="opt"><label><input type="radio" name="p15" value="No las conocía"><span>No, no las conocía</span></label></li>
+  </ul>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C15 · ACTITUD CARRERAS ─── -->
+<div class="card" id="c15">
+  <div class="card-tag">Bloque 5 · Instituto del colegio</div>
+  <div class="card-q">16. ¿Cuánto consideraría estudiar cada carrera del Instituto?</div>
+  <div id="actitud-p16"></div>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C16 · RAZÓN PRIMARIA ─── -->
+<div class="card" id="c16">
+  <div class="card-tag">Bloque 5 · Prof. en Educación Primaria</div>
+  <div class="card-q">18. Si consideraría el Profesorado en Educación Primaria, ¿cuál sería su razón principal?</div>
+  <ul class="opts">
+    <li class="opt"><label><input type="radio" name="p18" value="Me atrae trabajar con chicos y la docencia"><span>Me atrae trabajar con chicos y la docencia</span></label></li>
+    <li class="opt"><label><input type="radio" name="p18" value="Tiene buena salida laboral"><span>Tiene buena salida laboral</span></label></li>
+    <li class="opt"><label><input type="radio" name="p18" value="Es una carrera corta y accesible"><span>Es una carrera corta y accesible</span></label></li>
+    <li class="opt"><label><input type="radio" name="p18" value="Quiero seguir vinculado/a al colegio"><span>Quiero seguir vinculado/a al colegio donde estudié</span></label></li>
+    <li class="opt"><label><input type="radio" name="p18" value="No aplica"><span>No la consideraría / No aplica</span></label></li>
+  </ul>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C17 · RAZÓN ESPECIAL ─── -->
+<div class="card" id="c17">
+  <div class="card-tag">Bloque 5 · Prof. en Educación Especial</div>
+  <div class="card-q">19. Si consideraría el Profesorado en Educación Especial, ¿cuál sería su razón principal?</div>
+  <ul class="opts">
+    <li class="opt"><label><input type="radio" name="p19" value="Me interesa trabajar con personas con discapacidad"><span>Me interesa trabajar con personas con discapacidad</span></label></li>
+    <li class="opt"><label><input type="radio" name="p19" value="Tiene fuerte impacto social"><span>Tiene fuerte impacto social</span></label></li>
+    <li class="opt"><label><input type="radio" name="p19" value="Hay buena demanda laboral"><span>Hay buena demanda laboral en este campo</span></label></li>
+    <li class="opt"><label><input type="radio" name="p19" value="Me atrae la especialización en necesidades educativas"><span>Me atrae la especialización en necesidades educativas</span></label></li>
+    <li class="opt"><label><input type="radio" name="p19" value="No aplica"><span>No la consideraría / No aplica</span></label></li>
+  </ul>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C18 · RAZÓN GASTRONOMÍA ─── -->
+<div class="card" id="c18">
+  <div class="card-tag">Bloque 5 · Tecnicatura en Gastronomía</div>
+  <div class="card-q">20. Si consideraría la Tecnicatura en Gastronomía, ¿cuál sería su razón principal?</div>
+  <ul class="opts">
+    <li class="opt"><label><input type="radio" name="p20" value="Me apasiona la cocina y el mundo gastronómico"><span>Me apasiona la cocina y el mundo gastronómico</span></label></li>
+    <li class="opt"><label><input type="radio" name="p20" value="Tiene buena proyección laboral"><span>Tiene buena proyección laboral</span></label></li>
+    <li class="opt"><label><input type="radio" name="p20" value="Quiero emprender mi propio negocio"><span>Quiero emprender mi propio negocio gastronómico</span></label></li>
+    <li class="opt"><label><input type="radio" name="p20" value="Es una carrera práctica y con salida rápida"><span>Es una carrera práctica y con salida rápida</span></label></li>
+    <li class="opt"><label><input type="radio" name="p20" value="No aplica"><span>No la consideraría / No aplica</span></label></li>
+  </ul>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C19 · QUÉ DEBERÍA OFRECER ─── -->
+<div class="card" id="c19">
+  <div class="card-tag">Bloque 5 · Instituto del colegio</div>
+  <div class="card-q">21. Para que el Instituto sea una opción real, ¿qué debería ofrecer?</div>
+  <div class="card-hint">Hasta 3 opciones.</div>
+  <ul class="opts">
+    <li class="opt"><label><input type="checkbox" name="p21" value="Carreras con buena salida laboral"><span>Carreras con buena salida laboral</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p21" value="Cuotas o aranceles accesibles"><span>Cuotas o aranceles accesibles</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p21" value="Clases en horarios flexibles"><span>Clases en horarios flexibles (mañana / tarde / noche)</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p21" value="Modalidad híbrida o virtual"><span>Modalidad híbrida o virtual</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p21" value="Buen ambiente y comunidad estudiantil"><span>Buen ambiente y comunidad estudiantil</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p21" value="Convenios con empresas para prácticas"><span>Convenios con empresas para prácticas profesionales</span></label></li>
+    <li class="opt"><label><input type="checkbox" name="p21" value="Becas o apoyo económico"><span>Becas o apoyo económico</span></label></li>
+  </ul>
+  <div class="warn" id="w-p21">Máximo 3 opciones.</div>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C20 · CARRERAS ABRIR ─── -->
+<div class="card" id="c20">
+  <div class="card-tag">Preguntas abiertas</div>
+  <div class="card-q">22. Si fuera directivo del ISLI, ¿qué carreras de nivel superior le gustaría abrir? <span style="font-size:13px;font-weight:400;color:var(--suave)">(opcional)</span></div>
+  <textarea class="q-text" name="p22" rows="3" placeholder="Respuesta libre..."></textarea>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C21 · COMENTARIOS ─── -->
+<div class="card" id="c21">
+  <div class="card-tag">Preguntas abiertas</div>
+  <div class="card-q">23. ¿Hay algo más que quiera contarnos? <span style="font-size:13px;font-weight:400;color:var(--suave)">(opcional)</span></div>
+  <div class="card-hint">Sobre expectativas, lo que siente que le falta saber, o lo que el Instituto debería ofrecer.</div>
+  <textarea class="q-text" name="p23" rows="4" placeholder="Respuesta libre..."></textarea>
+  <div class="nav-row"><button class="btn btn-prev" onclick="prev()">←</button><button class="btn btn-next" onclick="next()">Siguiente →</button></div>
+</div>
+
+<!-- ─── C22 · CONFIRMACIÓN ─── -->
+<div class="card" id="c22">
+  <div class="card-tag">Revisión final</div>
+  <div class="card-q">¿Todo coincide con el formulario en papel?</div>
+  <div class="card-hint">Revisá antes de confirmar. Si algo no está bien, usá el botón ← Corregir.</div>
+  <div id="resumen" style="margin-top:16px"></div>
+  <div class="nav-row">
+    <button class="btn btn-prev" onclick="prev()">← Corregir</button>
+    <button class="btn btn-submit" id="btn-enviar" onclick="submitForm()">Confirmar y guardar ✓</button>
+  </div>
+</div>
+
+</div><!-- /card-wrap -->
+
+<div id="submit-state">
+  <div class="s-icon" id="s-icon">⏳</div>
+  <div class="s-title" id="s-title">Guardando...</div>
+  <div class="s-msg" id="s-msg">Registrando la respuesta en el sistema.</div>
+  <button class="btn-nueva" id="btn-nueva" onclick="nuevaCarga()">+ Cargar otro formulario</button>
+</div>
+
+<footer class="site-footer">ISLI · Carga interna · No compartir fuera del equipo</footer>
+
+<script>
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxHQ7wsVfNmhgL_taf1mxo-832UDtFzolzJAUx6yNgI5mdmKVRxzmZzgNgM5xA6oYHu/exec";
+const TOTAL = 23;
+let cur = 0;
+
+function updateProgress() {
+  const pct = Math.round((cur / (TOTAL-1)) * 100);
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('prog-pct').textContent = pct+'%';
+  document.getElementById('prog-label').textContent = `Pregunta ${cur+1} de ${TOTAL}`;
+}
+function next() {
+  document.getElementById('c'+cur).classList.remove('active');
+  cur = Math.min(cur+1, TOTAL-1);
+  if (cur === TOTAL-1) buildResumen();
+  document.getElementById('c'+cur).classList.add('active');
+  updateProgress();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function prev() {
+  document.getElementById('c'+cur).classList.remove('active');
+  cur = Math.max(cur-1, 0);
+  document.getElementById('c'+cur).classList.add('active');
+  updateProgress();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// Límites checkbox
+document.addEventListener('change', function(e) {
+  const t = e.target;
+  if (t.name==='p5') {
+    const n = document.querySelectorAll('input[name="p5"]:checked').length;
+    document.getElementById('w-p5').style.display = n>3?'block':'none';
+    if(n>3) t.checked=false;
+  }
+  if (t.name==='p21') {
+    const n = document.querySelectorAll('input[name="p21"]:checked').length;
+    document.getElementById('w-p21').style.display = n>3?'block':'none';
+    if(n>3) t.checked=false;
+  }
+});
+
+// Likert p8
+const L8 = [['p8_sal','Salida laboral rápida'],['p8_voc','Vocación / Gusto personal'],
+  ['p8_ing','Nivel de ingresos / Sueldo estimado'],['p8_pre','Prestigio de la institución'],
+  ['p8_fam','Opinión de mi familia'],['p8_dur','Duración de la carrera'],
+  ['p8_cos','Costo / Aranceles'],['p8_cer','Cercanía al lugar de estudio']];
+(function(){
+  const w = document.getElementById('likert-p8');
+  L8.forEach(([n,l])=>{
+    const d=document.createElement('div'); d.className='likert-row';
+    d.innerHTML=`<span class="likert-label">${l}</span><div class="likert-pills">
+      ${[1,2,3,4,5].map(v=>`<label><input type="radio" name="${n}" value="${v}"><span>${v}</span></label>`).join('')}</div>`;
+    w.appendChild(d);
+  });
+  const leg=document.createElement('div'); leg.className='likert-leg';
+  leg.innerHTML='<span>1 — No importa nada</span><span>5 — Muy importante</span>';
+  w.appendChild(leg);
+})();
+
+// Ranking p11
+const R11=['Mi familia (padres, hermanos mayores, etc.)','Mis amigos o referentes cercanos',
+  'La situación económica / laboral del país','Lo que vi en redes sociales o internet',
+  'Un orientador vocacional o psicólogo','Todavía no lo sé'];
+(function(){
+  const w=document.getElementById('ranking-p11');
+  R11.forEach((l,i)=>{
+    const d=document.createElement('div'); d.className='rank-row';
+    d.innerHTML=`<span class="rank-label">${l}</span><div class="rank-pills">
+      ${['1°','2°','3°'].map(r=>`<label><input type="radio" name="p11_${i}" value="${r}"><span>${r}</span></label>`).join('')}</div>`;
+    w.appendChild(d);
+  });
+})();
+
+// Actitud p16
+const A16=[['p16_pri','Prof. Educación Primaria'],['p16_esp','Prof. Educación Especial'],['p16_gas','Tecnicatura en Gastronomía']];
+const ACOLS=['Seguro la consideraría','Podría considerarla','No creo que la considere','Nunca la consideraría'];
+(function(){
+  const w=document.getElementById('actitud-p16');
+  A16.forEach(([n,l])=>{
+    const d=document.createElement('div'); d.className='actitud-carrera';
+    d.innerHTML=`<div class="actitud-carrera-name">${l}</div>
+      <div class="actitud-opts">${ACOLS.map(c=>`<label><input type="radio" name="${n}" value="${c}">${c}</label>`).join('')}</div>`;
+    w.appendChild(d);
+  });
+})();
+
+// Helpers
+function getR(n){const e=document.querySelector(`input[name="${n}"]:checked`);return e?e.value:'—';}
+function getC(n){return Array.from(document.querySelectorAll(`input[name="${n}"]:checked`)).map(i=>i.value).join(' | ')||'—';}
+function getT(n){const e=document.querySelector(`[name="${n}"]`);return e&&e.value.trim()?e.value.trim():'—';}
+
+function buildResumen(){
+  const rows=[
+    ['Año',getR('p1')],['Edad',getR('p2')],['Proyección',getR('p3')],['¿Carrera clara?',getR('p4')],
+    ['Áreas de interés',getC('p5')],['Modalidad',getR('p6')],['Incertidumbre',getR('p9')],
+    ['Fuentes de info',getC('p10')],['OV colegio',getR('p12a')],['OV particular',getR('p12b')],
+    ['Test online',getR('p12c')],['Considera el Instituto',getR('p14')],['Conocía las carreras',getR('p15')],
+    ['Actitud Ed. Primaria',getR('p16_pri')],['Actitud Ed. Especial',getR('p16_esp')],
+    ['Actitud Gastronomía',getR('p16_gas')],['Razón Ed. Primaria',getR('p18')],
+    ['Razón Ed. Especial',getR('p19')],['Razón Gastronomía',getR('p20')],
+    ['Debería ofrecer',getC('p21')],['Carreras a abrir',getT('p22')],['Comentarios',getT('p23')],
+  ];
+  document.getElementById('resumen').innerHTML=rows.map(([k,v])=>
+    `<div class="resumen-row"><span class="resumen-key">${k}</span><span class="resumen-val">${v}</span></div>`
+  ).join('');
+}
+
+function collectData(){
+  const d={timestamp:new Date().toISOString()};
+  d.p1=getR('p1');d.p2=getR('p2');d.p3=getR('p3');d.p4=getR('p4');
+  d.p5=getC('p5');d.p6=getR('p6');
+  L8.forEach(([n])=>{d[n]=getR(n);});
+  d.p9=getR('p9');d.p10=getC('p10');
+  R11.forEach((_,i)=>{d[`p11_${i}`]=getR(`p11_${i}`)});
+  d.p12a=getR('p12a');d.p12b=getR('p12b');d.p12c=getR('p12c');
+  d.p14=getR('p14');d.p15=getR('p15');
+  A16.forEach(([n])=>{d[n]=getR(n);});
+  d.p18=getR('p18');d.p19=getR('p19');d.p20=getR('p20');
+  d.p21=getC('p21');d.p22=getT('p22');d.p23=getT('p23');
+  return d;
+}
+
+async function submitForm(){
+  const btn=document.getElementById('btn-enviar');
+  btn.disabled=true;btn.textContent='Guardando...';
+  document.getElementById('card-wrap').style.display='none';
+  document.getElementById('progress-wrap').style.display='none';
+  document.getElementById('submit-state').classList.add('show');
+  try{
+    await fetch(APPS_SCRIPT_URL,{method:'POST',mode:'no-cors',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify(collectData())});
+    document.getElementById('s-icon').textContent='✅';
+    document.getElementById('s-title').textContent='Guardado correctamente';
+    document.getElementById('s-msg').textContent='La respuesta fue registrada. Podés cargar el siguiente formulario.';
+    document.getElementById('btn-nueva').style.display='inline-block';
+  }catch(err){
+    document.getElementById('s-icon').textContent='❌';
+    document.getElementById('s-title').textContent='Error al guardar';
+    document.getElementById('s-msg').textContent='Intentá de nuevo. Error: '+err.message;
+    btn.disabled=false;
+  }
+}
+
+function nuevaCarga(){
+  document.querySelectorAll('input[type=radio],input[type=checkbox]').forEach(i=>i.checked=false);
+  document.querySelectorAll('textarea').forEach(t=>t.value='');
+  document.getElementById('submit-state').classList.remove('show');
+  document.getElementById('card-wrap').style.display='';
+  document.getElementById('progress-wrap').style.display='';
+  document.getElementById('btn-nueva').style.display='none';
+  document.getElementById('btn-enviar').disabled=false;
+  document.getElementById('btn-enviar').textContent='Confirmar y guardar ✓';
+  document.getElementById('c'+cur).classList.remove('active');
+  cur=0;
+  document.getElementById('c0').classList.add('active');
+  updateProgress();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+updateProgress();
+</script>
+</body>
+</html>
